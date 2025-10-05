@@ -1,3 +1,25 @@
+"""Main script for training unimodal drone detection models.
+
+This script handles the training process for a single modality (audio, video, or RF).
+It allows the user to specify the modality and the model architecture to be trained
+via command-line arguments.
+
+The script performs the following steps:
+1.  Parses command-line arguments to configure the training run.
+2.  Sets a random seed for reproducibility.
+3.  Initializes the specified unimodal model (e.g., LeNet for audio, ResNet for video).
+4.  Sets up the dataset and dataloaders for the selected modality.
+5.  Configures the optimizer, scheduler, and loss function.
+6.  Calls the `train_uni_track_acc` function to execute the training and validation loop.
+7.  Saves the best-performing model checkpoint to the `TRIDENT/save_unimodals` directory.
+
+Example usage:
+    # Train a LeNet model on the audio modality
+    python unimodal_train.py --modal_num 0 --model_name_1 lenet --gpu 0
+
+    # Train a ResNet-10 model on the video modality
+    python unimodal_train.py --modal_num 1 --model_name_2 resnet10 --gpu 0
+"""
 import argparse, logging
 import torch, sys, os, random
 import utils.scheduler as sc

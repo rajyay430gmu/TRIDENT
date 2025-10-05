@@ -5,10 +5,29 @@ from .aux_models import GlobalPooling2D
 from torchvision import models as tmodels
 
 class Audio_Net(nn.Module):
+    """A lightweight CNN for audio classification, based on the LeNet architecture.
+
+    This model processes 2D audio representations like spectrograms or MFCCs.
+    It consists of four convolutional blocks, each followed by batch normalization,
+    ReLU activation, and max pooling. Global pooling is applied after each
+    convolutional layer to extract feature vectors, and the final feature vector
+    is passed to a classifier.
+    """
     def __init__(self, in_channels=1, hidden_channels=8, n_classes=2):
+        """Initializes the Audio_Net model.
+
+        Args:
+            in_channels (int, optional): The number of input channels for the
+                audio representation (e.g., 1 for grayscale spectrograms).
+                Defaults to 1.
+            hidden_channels (int, optional): The number of output channels for
+                the first convolutional layer. Subsequent layers scale this
+                number. Defaults to 8.
+            n_classes (int, optional): The number of output classes.
+                Defaults to 2.
+        """
         super(Audio_Net, self).__init__()
 
-        # Convert Conv2d to Conv1d and adjust kernel sizes and paddings
         self.conv1 = nn.Conv2d(in_channels, hidden_channels, kernel_size=5, padding=2, bias=False)
         self.bn1 = nn.BatchNorm2d(int(hidden_channels))
         self.gp1 = GlobalPooling2D()
@@ -36,8 +55,21 @@ class Audio_Net(nn.Module):
                 nn.init.kaiming_uniform_(m.weight)
 
     def forward(self, x):
+        """Performs the forward pass through the network.
+
+        Args:
+            x (torch.Tensor): The input audio tensor (e.g., MFCCs).
+
+        Returns:
+            tuple: A tuple containing:
+                - gp1 (torch.Tensor): Global pooled features after the 1st block.
+                - gp2 (torch.Tensor): Global pooled features after the 2nd block.
+                - gp3 (torch.Tensor): Global pooled features after the 3rd block.
+                - gp4 (torch.Tensor): Global pooled features after the 4th block.
+                - out (torch.Tensor): The final classification output.
+        """
         out1 = F.relu(self.bn1(self.conv1(x)))
-        out = F.max_pool2d(out1, 2)  # Use max_pool1d for 1D data
+        out = F.max_pool2d(out1, 2)
         gp1 = self.gp1(out)
 
         out2 = F.relu(self.bn2(self.conv2(out)))
@@ -58,7 +90,21 @@ class Audio_Net(nn.Module):
 
 
 class GP_VGG(nn.Module):
+    """A VGG-based model for audio classification.
+
+    This model uses the feature extraction layers from a VGG19 architecture,
+    modified to accept single-channel input (for spectrograms). It extracts
+    feature maps from multiple intermediate layers, which can be used for
+    more complex fusion strategies. The final classification is based on the
+    globally pooled features from the last layer.
+    """
     def __init__(self, n_classes=2):
+        """Initializes the GP_VGG model.
+
+        Args:
+            n_classes (int, optional): The number of output classes.
+                Defaults to 2.
+        """
         super(GP_VGG, self).__init__()
 
         vgg = list(tmodels.vgg19(pretrained=False).features)
@@ -69,7 +115,7 @@ class GP_VGG(nn.Module):
         self.gp3 = GlobalPooling2D()
         self.gp4 = GlobalPooling2D()
 
-        self.bn4 = nn.BatchNorm1d(512)  # only used for classifier
+        self.bn4 = nn.BatchNorm1d(512)
 
         self.classifier = nn.Sequential(
             nn.Linear(512, n_classes-1),
@@ -77,20 +123,28 @@ class GP_VGG(nn.Module):
         )
 
     def forward(self, x):
+        """Performs the forward pass through the VGG feature extractor.
 
+        Args:
+            x (torch.Tensor): The input audio tensor (e.g., spectrogram).
+
+        Returns:
+            tuple: A tuple containing:
+                - out_1 (torch.Tensor): Feature map from an early VGG layer.
+                - out_2 (torch.Tensor): Feature map from a mid VGG layer.
+                - out_3 (torch.Tensor): Feature map from a later VGG layer.
+                - out_4 (torch.Tensor): Feature map from the final VGG layer.
+                - out (torch.Tensor): The final classification output.
+        """
         for i_l, layer in enumerate(self.vgg):
-
             x = layer(x)
 
             if i_l == 20:
                 out_1 = x
-
             if i_l == 26:
                 out_2 = x
-
             if i_l == 33:
                 out_3 = x
-
             if i_l == 36:
                 out_4 = x
                 tmp_4 = self.gp4(x)

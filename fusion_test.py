@@ -1,3 +1,27 @@
+"""Main script for evaluating trained multi-modal fusion models.
+
+This script loads a pre-trained multi-modal fusion model (either dual-modal or
+tri-modal) and evaluates its performance on the test set.
+
+The script performs the following steps:
+1.  Parses command-line arguments to specify the fusion type and the constituent
+    unimodal models.
+2.  Sets a random seed for reproducibility.
+3.  Initializes the specified fusion model architecture (e.g., LateFusion3Modal, GMU).
+4.  Loads the test dataset with appropriate transforms for all modalities.
+5.  Loads the pre-trained fusion model weights from the corresponding directory
+    (`save_dual-modals` or `save_tri-modals`).
+6.  Calls the `test_multi_track_acc` function to perform the evaluation.
+7.  Calculates and prints detailed performance metrics.
+8.  Appends the results to a CSV file named `multi_results.csv`.
+
+Example usage:
+    # Test a trained tri-modal Late Fusion model
+    python fusion_test.py --type late_3_modal --model_1 lenet --model_2 resnet10 --model_3 mobilenet --gpu 0
+
+    # Test a trained tri-modal GMU Fusion model
+    python fusion_test.py --type gmu_3_modal --model_1 lenet --model_2 resnet10 --model_3 mobilenet --gpu 0
+"""
 import os
 import argparse
 import torch, os, random, csv

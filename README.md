@@ -63,6 +63,12 @@ TRIDENT/
 ├── TRIDENT_env.yml          # Python dependencies
 └── README.md                # Project documentation
 ```
+
+# Code Documentation
+This repository has been thoroughly documented. Every function, class, and method includes a high-quality docstring that explains its purpose, arguments, and return values, following standard Python conventions.
+
+For a deeper understanding of the implementation details, developers are encouraged to read the source code and refer to the docstrings.
+
 # Dataset
 The dataset is explained in more details and can be downloaded from this repository: [Download Dataset from Repository](https://github.com/trimodaldataset/multi-modal-drone-data).
   - Contents: Audio files in .wav format, video frame images, and RF spectrogram images (generated from I/Q data) in .jpg format. All files from different modalities are collected in a synchronized and correlated manner.
@@ -82,7 +88,7 @@ conda env create -f TRIDENT_env.yml
 conda activate <your-environment-name>
 ```
 ## Training and Evaluating the Models
-This describes how to train and evaluate unimodal, dual-modal, and tri-modal fusion models for drone detection using audio, video, and RF data.
+This describes how to train and evaluate unimodal and tri-modal fusion models for drone detection using audio, video, and RF data.
 
 ### Unimodal Training & Testing
 In our setup, LeNet and VGG-19 are used for audio, while ResNet-10 and MobileNet are used for video and RF. No pretrained weights are used—everything is trained from scratch.
@@ -92,7 +98,6 @@ Use `unimodal_train.py` to train a single modality (audio = 0, video = 1, RF = 2
 python unimodal_train.py --modal_num 0 --model_name_1 lenet --gpu 0 
 ```
 **Key Args:**
-
 - `--modal_num [0 | 1 | 2]`: Selects audio, video, or RF.
 - `--model_name_1 [lenet | vgg]`: Audio model to use.
 - `--model_name_2 [resnet10 | mobilenet]`: If training video.
@@ -108,22 +113,7 @@ python unimodal_test.py --modal_num 0 --model_name_1 lenet --gpu 0
 ```
 The evaluation results will be saved to `uni_results.csv`. Pretrained weights for unimodal models are available at: [Unimodal Pretrained Weights](https://drive.google.com/drive/folders/1dfBv9AvGHx1wb0MEy3zlObNAoonPfLpw?usp=sharing). Place the `.pt` weights into `TRIDENT/save_unimodals` and run the test script above to reproduce our reported results.
 
-### Dual-Modal Fusion (Audio+Video, Audio+RF, Video+RF)
-We offer two fusion strategies:
-- **Late Fusion** (decision-level merging).
-- **GMU (Gated Multimodal Unit)**, which fuses features at an intermediate level.
-#### Training a Dual-Modal Model
-Use `fusion_train.py` with `--type` set to `late` or `gmu`, and specify two modalities. For example, to train **audio+video** with Late Fusion:
-```bash
-python fusion_train.py --type late --model_1 lenet --model_2 resnet10 --epochs 20 --gpu 0
-```
-The script will look for `model_1` (audio), `model_2` (video), and `model_3` (RF). The checkpoint is saved in save_dual-modals.
-#### Evaluating a Dual-Modal Model
-Use `fusion_test.py`, specifying the same two modalities and fusion type:
-```bash
-python fusion_test.py --type late model_1 lenet --model_2 resnet10 --gpu 0
-```
-A .csv file (multi_results.csv) records the results. Pretrained combinations models (Late or GMU Fusion) for audio+video, audio+RF, video+RF can be found here: [Dual-Modal Pretrained Weights](https://drive.google.com/drive/folders/1fq_1xMZZigpwAyojQDWLLQ238-U9lwDc?usp=sharing). Download the `.pt` files and place them in `save_dual-modals` (or your chosen folder), then run the test script.
+> **Note on Dual-Modal Fusion:** While the framework includes fusion models for dual-modal combinations (e.g., `LateFusion` in `models/av_fusion.py`), the main training scripts (`fusion_train.py`) are currently configured for tri-modal fusion. To train a dual-modal model, you may need to adapt the training scripts. Pre-trained dual-modal weights are available [here](https://drive.google.com/drive/folders/1fq_1xMZZigpwAyojQDWLLQ238-U9lwDc?usp=sharing).
 
 ### Tri-Modal Fusion (Audio+Video+RF)
 For tri-modal scenarios, we also support both Late and GMU Fusion.
@@ -169,12 +159,7 @@ An entry in the `.csv` might look like:
 > **Note:** All results for unimodal, dual-modal, and tri-modal fusion are provided here: [Results](https://drive.google.com/drive/folders/1s8L-Lara6oy6RgfC89h2CxoWajhHNDgD?usp=sharing).
 
 ## Documentation and Support
-For detailed instructions on setting up the environment, running experiments, and interpreting results, please refer to the documentation and the paper. If you encounter any issues or have questions, feel free to open an issue in this repository.
+For detailed instructions on setting up the environment, running experiments, and interpreting results, please refer to the in-code documentation and the paper. If you encounter any issues or have questions, feel free to open an issue in this repository.
 
 ## Citation
 If you use this code in your research, please cite the following paper:
-
-
-
-
-

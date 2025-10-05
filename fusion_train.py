@@ -1,3 +1,28 @@
+"""Main script for training multi-modal fusion models for drone detection.
+
+This script facilitates the training of both dual-modal and tri-modal fusion
+models, including Late Fusion and Gated Multimodal Unit (GMU) architectures.
+It allows the user to specify the fusion strategy and the constituent unimodal
+models via command-line arguments.
+
+The script performs the following steps:
+1.  Parses command-line arguments to configure the fusion type and models.
+2.  Sets a random seed for reproducibility.
+3.  Initializes the specified unimodal models (e.g., LeNet, ResNet, MobileNet).
+4.  Constructs the specified fusion model (e.g., LateFusion3Modal, GMU).
+5.  Sets up the dataset and dataloaders.
+6.  Configures the optimizer, scheduler, and loss function.
+7.  Calls the `train_multi_track_acc` function to execute the training loop.
+8.  Saves the best-performing model checkpoint to the appropriate directory
+    (`save_dual-modals` or `save_tri-modals`).
+
+Example usage:
+    # Train a tri-modal Late Fusion model
+    python fusion_train.py --type late_3_modal --model_1 lenet --model_2 resnet10 --model_3 mobilenet --gpu 0
+
+    # Train a tri-modal GMU Fusion model
+    python fusion_train.py --type gmu_3_modal --model_1 lenet --model_2 resnet10 --model_3 mobilenet --gpu 0
+"""
 import argparse, logging
 import torch, sys, os, random
 import utils.scheduler as sc

@@ -10,13 +10,65 @@ from dataset.get_transform import get_img_transform, get_rf_transform, get_audio
 
 # Helper function for sorting numerically
 def numerical_sort(value):
+    """Sorts strings containing numbers in a natural, numerical order.
+
+    For example, "scenario10" will come after "scenario2".
+
+    Args:
+        value (str): The string to be sorted.
+
+    Returns:
+        list: A list of string and integer parts, suitable for use as a
+              sorting key.
+    """
     parts = re.split('(\d+)', value)
     parts[1::2] = map(int, parts[1::2])
     return parts
 
 # Dataset class
 class DroneFusionDataset(Dataset):
+    """A PyTorch Dataset for loading and processing tri-modal drone data.
+
+    This class handles the synchronized loading of audio, video, and RF data
+    segments from the TRIDENT dataset. It divides each 10-second recording
+    into smaller segments and gathers the corresponding data from each modality.
+
+    Attributes:
+        audio_root (str): Root directory for the audio data.
+        video_root (str): Root directory for the video data.
+        rf_root (str): Root directory for the RF spectrogram data.
+        dataset_type (str): The type of dataset, either 'train' or 'test'.
+        transform (dict): A dictionary of data augmentation transforms for
+            'audio', 'video', and 'rf' modalities.
+        n_mfcc (int): The number of MFCCs to compute for audio features.
+        n_fft (int): The FFT window size for STFT.
+        hop_length (int): The hop length for STFT.
+        sample_rate (int): The target sample rate for audio.
+        duration (int): The total duration of the original audio files.
+        segment_length (float): The duration of each segment to be loaded.
+        samples (list): A list of dictionaries, where each dictionary
+            represents a data sample.
+    """
     def __init__(self, audio_root, video_root, rf_root, dataset_type='Train', transform=None, n_mfcc=40, n_fft=2048, hop_length=512, sample_rate=44100, duration=10, segment_length=0.25):
+        """Initializes the DroneFusionDataset.
+
+        Args:
+            audio_root (str): The root directory for audio files.
+            video_root (str): The root directory for video frame images.
+            rf_root (str): The root directory for RF spectrogram images.
+            dataset_type (str, optional): Type of dataset, 'Train' or 'Test'.
+                Defaults to 'Train'.
+            transform (dict, optional): A dictionary of transforms for 'audio',
+                'video', and 'rf'. Defaults to None.
+            n_mfcc (int, optional): Number of MFCCs to compute. Defaults to 40.
+            n_fft (int, optional): FFT window size. Defaults to 2048.
+            hop_length (int, optional): Hop length for STFT. Defaults to 512.
+            sample_rate (int, optional): Target audio sample rate. Defaults to 44100.
+            duration (int, optional): Duration of source recordings in seconds.
+                Defaults to 10.
+            segment_length (float, optional): Length of each data segment in
+                seconds. Defaults to 0.25.
+        """
         self.audio_root = audio_root
         self.video_root = video_root
         self.rf_root = rf_root
@@ -31,6 +83,16 @@ class DroneFusionDataset(Dataset):
         self.samples = self._load_samples()
 
     def _load_samples(self):
+        """Scans the dataset directories and creates a list of data samples.
+
+        This method builds a manifest of all available data segments. Each
+        sample corresponds to a specific time segment and contains paths to the
+        relevant audio file, video frames, and RF frames, along with the label.
+
+        Returns:
+            list[dict]: A list of sample dictionaries, each containing file
+                        paths and metadata for one segment.
+        """
         samples = []
         categories = ['Drone', 'Background']
         video_folder_name = 'Images_Extracted' if self.dataset_type == 'train' else 'Images'
@@ -89,9 +151,28 @@ class DroneFusionDataset(Dataset):
         return samples
 
     def __len__(self):
+        """Returns the total number of samples in the dataset."""
         return len(self.samples)
 
     def __getitem__(self, idx):
+        """Retrieves and preprocesses a single data sample.
+
+        This method loads a segment of an audio file, the corresponding video
+        frames, and RF frames. It then applies the necessary transformations
+        and converts them into tensors.
+
+        Args:
+            idx (int): The index of the sample to retrieve.
+
+        Returns:
+            tuple: A tuple containing:
+                - audio_tensor (torch.Tensor): The preprocessed audio MFCC tensor.
+                - video_frames_tensor (torch.Tensor): A tensor of preprocessed
+                  video frames.
+                - rf_frames_tensor (torch.Tensor): A tensor of preprocessed
+                  RF spectrogram frames.
+                - label (int): The class label (0 for Drone, 1 for Background).
+        """
         sample = self.samples[idx]
         waveform, sr = librosa.load(sample['audio_path'], sr=self.sample_rate, offset=sample['start'], duration=self.segment_length)
         
@@ -123,6 +204,26 @@ class DroneFusionDataset(Dataset):
 
 # DataLoader function
 def get_loader(args, dataset, distributed=False, is_train=True):
+    """Creates a PyTorch DataLoader for the given dataset.
+
+    This function configures a DataLoader with support for distributed
+    training and optional shuffling for the training set.
+
+    Args:
+        args (argparse.Namespace): Command-line arguments, including
+            `batch_size`.
+        dataset (Dataset): The PyTorch Dataset to load data from.
+        distributed (bool, optional): Whether to use a DistributedSampler for
+            distributed training. Defaults to False.
+        is_train (bool, optional): Whether the loader is for training, which
+            enables shuffling if not in distributed mode. Defaults to True.
+
+    Returns:
+        tuple: A tuple containing:
+            - loader (torch.utils.data.DataLoader): The configured DataLoader.
+            - sampler (torch.utils.data.distributed.DistributedSampler or None):
+              The sampler used for distributed training, or None.
+    """
     sampler = torch.utils.data.distributed.DistributedSampler(dataset) if distributed else None
     loader = torch.utils.data.DataLoader(
         dataset,

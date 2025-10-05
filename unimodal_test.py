@@ -1,3 +1,25 @@
+"""Main script for evaluating trained unimodal drone detection models.
+
+This script loads a pre-trained unimodal model checkpoint and evaluates its
+performance on the test set for a single modality (audio, video, or RF).
+
+The script performs the following steps:
+1.  Parses command-line arguments to specify the modality and model to test.
+2.  Sets a random seed for reproducibility.
+3.  Initializes the specified model architecture.
+4.  Loads the test dataset for the chosen modality with appropriate transforms.
+5.  Loads the pre-trained model weights from the `TRIDENT/save_unimodals` directory.
+6.  Calls the `test_uni_track_acc` function to perform the evaluation.
+7.  Calculates and prints performance metrics (Accuracy, Precision, Recall, F1-score, etc.).
+8.  Appends the results to a CSV file named `uni_results.csv`.
+
+Example usage:
+    # Test a trained LeNet model on the audio modality
+    python unimodal_test.py --modal_num 0 --model_name_1 lenet --gpu 0
+
+    # Test a trained ResNet-10 model on the video modality
+    python unimodal_test.py --modal_num 1 --model_name_2 resnet10 --gpu 0
+"""
 import os
 import argparse
 import torch
