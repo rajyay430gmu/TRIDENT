@@ -23,7 +23,7 @@ if __name__ == '__main__':
     parser.add_argument('--type', type=str, default='late', help='Fusion type', choices=['late', 'gmu', 'late_3_modal', 'gmu_3_modal'])
     parser.add_argument('--model_1', type=str, help='Audio model choice', choices=['lenet', 'vgg'])
     parser.add_argument('--model_2', type=str, help='Visual model choice', choices=['resnet10', 'resnet18', 'mobilenet'])
-    parser.add_argument('--model_3', type=str, help='RF model choice', choices=['resnet10', 'resnet18', 'resnet34', 'mobilenet'])
+    parser.add_argument('--model_name_3', type=str, help='RF model choice', choices=['resnet10', 'resnet18', 'resnet34', 'mobilenet', 'sgf'])
     parser.add_argument('--name', type=str, help='Multimodal model name', default='')
     parser.add_argument("--dataset-dir", type=str, default=r"TRIDENT/Dataset")
     parser.add_argument("--distributed-train", action='store_true', default=False, help="Enable distributed training")
@@ -43,7 +43,7 @@ if __name__ == '__main__':
 
     model_1_name = args.model_1
     model_2_name = args.model_2
-    model_3_name = args.model_3
+    model_3_name = args.model_name_3
 
     if args.type == 'late':
         model_2 = get_model(name=model_2_name, n_classes=2, m=7)

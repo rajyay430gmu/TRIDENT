@@ -26,13 +26,35 @@ def set_seed(seed_value):
     torch.cuda.manual_seed(seed_value)
     torch.cuda.manual_seed_all(seed_value)
 
+def inject_rf_noise(data, snr_db_range=(10, 20), wipe_prob=0.5):
+    """Injects noise into RF data."""
+    # Add broadband Gaussian noise
+    snr_db = random.uniform(*snr_db_range)
+    snr_linear = 10 ** (snr_db / 10.0)
+    power_s = torch.mean(data ** 2)
+    power_n = power_s / snr_linear
+    noise = torch.randn_like(data) * torch.sqrt(power_n)
+    data += noise
+
+    # Apply horizontal or vertical wipes
+    if random.random() < wipe_prob:
+        wipe_width = random.randint(1, 2)
+        if random.random() < 0.5: # Horizontal wipe
+            h_start = random.randint(0, data.shape[2] - wipe_width)
+            data[:, :, h_start:h_start+wipe_width, :] = 0
+        else: # Vertical wipe
+            v_start = random.randint(0, data.shape[3] - wipe_width)
+            data[:, :, :, v_start:v_start+wipe_width] = 0
+
+    return data
+
 if __name__ == '__main__':
     
     parser = argparse.ArgumentParser()
     parser.add_argument('--modal_num', type=int, default=0, help='The choice of the modality | 0: audio, 1: video, 2: RF', choices=[0, 1, 2])
     parser.add_argument('--model_name_1', type=str, help='Audio model choice', choices=['lenet', 'vgg'])
     parser.add_argument('--model_name_2', type=str, help='Visual model choice', choices=['resnet10', 'resnet18', 'resnet34', 'mobilenet'])
-    parser.add_argument('--model_name_3', type=str, help='RF model choice', choices=['resnet10', 'resnet18', 'resnet34', 'mobilenet'])
+    parser.add_argument('--model_name_3', type=str, help='RF model choice', choices=['resnet10', 'resnet18', 'resnet34', 'mobilenet', 'sgf'])
     parser.add_argument("--dataset-dir", type=str, default=r"TRIDENT/Dataset")
     parser.add_argument('--parallel', help='use several GPUs', action='store_true', default=False)
     parser.add_argument("--batch-size", type=int, default=32, help="Batch size of train/test dataset")
@@ -40,6 +62,7 @@ if __name__ == '__main__':
     parser.add_argument("--scale-size", type=int, default=640, help="Scale size of video/RF images")
     parser.add_argument('--seed', type=int, default=42, help='random seed')
     parser.add_argument('--gpu', type=int, default=0, help='gpu_id')
+    parser.add_argument('--rf_test_noise', action='store_true', help='Enable noise injection for RF testing')
 
     args = parser.parse_args()
 
@@ -99,7 +122,13 @@ if __name__ == '__main__':
 
     del checkpoint
     
-    results = test_uni_track_acc(model, criterion, dataloaders, device=device, phase='test', status='eval', modal_num=args.modal_num)
+    results = test_uni_track_acc(model, criterion, dataloaders, device=device, phase='test', status='eval', modal_num=args.modal_num, rf_test_noise=args.rf_test_noise, inject_rf_noise=inject_rf_noise)
+
+    if 'mean_sgf_gates' in results:
+        print(f"mean_sgf_gates (low/mid/high): {results['mean_sgf_gates']}")
+
+    if args.rf_test_noise:
+        modality = modality + '-noise'
 
     data = [
         modality, target_model, results['top-1_acc'], results['top-5_acc'],

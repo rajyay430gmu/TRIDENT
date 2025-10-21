@@ -23,7 +23,7 @@ if __name__ == '__main__':
     parser.add_argument('--modal_num', type=int, default=0, help='The choice of the modality | 0: audio, 1: video, 2: RF', choices=[0, 1, 2])
     parser.add_argument('--model_name_1', type=str, help='Audio model choice', choices=['lenet', 'vgg'])
     parser.add_argument('--model_name_2', type=str, help='Visual model choice', choices=['resnet10', 'resnet18', 'resnet34', 'mobilenet'])
-    parser.add_argument('--model_name_3', type=str, help='RF model choice', choices=['resnet10', 'resnet18', 'resnet34', 'mobilenet'])
+    parser.add_argument('--model_name_3', type=str, help='RF model choice', choices=['resnet10', 'resnet18', 'resnet34', 'mobilenet', 'sgf'])
     parser.add_argument("--dataset-dir", type=str, default=r"TRIDENT/Dataset")
     parser.add_argument("--distributed-train", action='store_true', default=False, help="Enable distributed training")
     parser.add_argument("--distributed-test", action='store_true', default=False, help="Enable distributed test")
