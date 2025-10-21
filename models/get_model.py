@@ -1,5 +1,6 @@
 from .unimodel_seq import Visual_ResNet, Visual_MobileNet
 from .unimodel_audio import Audio_Net, GP_VGG
+from .rf_sgf import SubBandGatedFusionRF
 
 def get_model(name, n_classes, m=None):
     if name.startswith('resnet'):
@@ -12,5 +13,8 @@ def get_model(name, n_classes, m=None):
         return Audio_Net(n_classes=n_classes)
     elif name.startswith('vgg'):
         return GP_VGG(n_classes=n_classes)
+    elif name in ['sgf', 'rf_sgf', 'subband_gated_fusion']:
+        # n_outputs is 1 for BCEWithLogitsLoss
+        return SubBandGatedFusionRF()
     else:
         raise ValueError(f"Unknown model name: {name}")

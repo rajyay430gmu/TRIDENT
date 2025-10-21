@@ -485,7 +485,7 @@ def plot_and_save_confusion_matrix(cm, labels, filename):
 
 ## Testing tri-modal fusions.
 
-def test_multi_track_acc(model, criterion, dataloaders, device, phase='test', warmup_iters=5, cm_filename='confusion_matrix_multi.png'):
+def test_multi_track_acc(model, criterion, dataloaders, device, phase='test', warmup_iters=5, cm_filename='confusion_matrix_multi.png', rf_test_noise=False, inject_rf_noise=None):
     top1_test = []
     top5_test = []                    
     model.eval()  # Set model to evaluate mode
@@ -493,9 +493,18 @@ def test_multi_track_acc(model, criterion, dataloaders, device, phase='test', wa
     list_label = []                    
     prediction_times = []
 
+    # Reset gate weight buffers
+    if hasattr(model, 'model_3') and hasattr(model.model_3, 'mean_gate_weights'):
+        model.model_3.mean_gate_weights.zero_()
+        model.model_3.gate_count.zero_()
+
     with tqdm(dataloaders[phase], desc=f"{phase} phase") as t:
         for i, data in enumerate(dataloaders[phase]): 
             audio, image, rf, label = data[0], data[1], data[2], data[3]
+
+            if rf_test_noise and inject_rf_noise:
+                rf = inject_rf_noise(rf.clone())
+
             audio = audio.to(device).float()
             image = image.to(device).float()
             rf = rf.to(device).float()
@@ -571,6 +580,8 @@ def test_multi_track_acc(model, criterion, dataloaders, device, phase='test', wa
         'avg_prediction_time': avg_prediction_time
     }
 
+    if hasattr(model, 'model_3') and hasattr(model.model_3, 'mean_gate_weights') and model.model_3.gate_count > 0:
+        results['mean_sgf_gates'] = (model.model_3.mean_gate_weights / model.model_3.gate_count).cpu().numpy().tolist()
 
     return results
 

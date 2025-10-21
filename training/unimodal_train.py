@@ -209,7 +209,7 @@ def plot_and_save_confusion_matrix(cm, labels, filename):
     plt.savefig(filename, bbox_inches='tight', dpi=300)
     plt.close()
 
-def test_uni_track_acc(model, criterion, dataloaders, device, phase='test', status='eval', modal_num=0, warmup_iters=5, cm_filename='confusion_matrix.png'):
+def test_uni_track_acc(model, criterion, dataloaders, device, phase='test', status='eval', modal_num=0, warmup_iters=5, cm_filename='confusion_matrix.png', rf_test_noise=False, inject_rf_noise=None):
     top1_test = []
     top5_test = []
     model.eval()  # Set model to evaluate mode
@@ -218,15 +218,26 @@ def test_uni_track_acc(model, criterion, dataloaders, device, phase='test', stat
     prediction_times = []
     sample_count = len(dataloaders[phase].dataset)  # Get the number of samples in the dataset
     print(f"Number of samples in the {phase} dataset: {sample_count}")
+
+    # Reset gate weight buffers
+    if hasattr(model, 'mean_gate_weights'):
+        model.mean_gate_weights.zero_()
+        model.gate_count.zero_()
+
     with tqdm(dataloaders[phase], desc=f"{phase} phase") as t:
         for i, data in enumerate(dataloaders[phase]):
             image, label = data[modal_num], data[-1]
+
+            # Apply noise if specified
+            if rf_test_noise and modal_num == 2 and inject_rf_noise:
+                image = inject_rf_noise(image.clone())
+
             image = image.to(device).float()
             label = label.to(device).float()
 
             start_time = time.time()
             with torch.no_grad():
-                output = model(image)[-1]
+                output = model(image)
                 if isinstance(output, (tuple, list)):
                     output = output[-1]
                 loss = criterion(output, label)
@@ -289,6 +300,9 @@ def test_uni_track_acc(model, criterion, dataloaders, device, phase='test', stat
         'f1_macro': f1_macro_,
         'avg_prediction_time': avg_prediction_time
     }
+
+    if hasattr(model, 'mean_gate_weights') and model.gate_count > 0:
+        results['mean_sgf_gates'] = (model.mean_gate_weights / model.gate_count).cpu().numpy().tolist()
 
     return results
 
